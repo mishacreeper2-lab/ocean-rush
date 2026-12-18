@@ -1,0 +1,10 @@
+{
+  "name": "mishas-cola-ocean-rush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Misha's Cola — Ocean Rush: 3D boat racing game (three.js, no build step)",
+  "type": "module",
+  "devDependencies": {
+    "three": "^0.187.0"
+  }
+}

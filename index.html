@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#B5000E">
+<title>Misha's Cola — Ocean Rush</title>
+<meta name="claude:search" content="Реалістична 3D-гонка на катері Misha's Cola у браузері: живий океан з хвилями, захід сонця, місячна ніч і шторм з блискавками. Гравець проходить буї-ворота на час, збирає банки колі для прискорення та стрибає з хвиль. Є режим вільного плавання з вибором погоди, схожий на аркадні гонки на воді.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E8000F'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Georgia' font-style='italic' font-weight='900' font-size='40' fill='%23fff'%3EM%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Manrope;src:url(assets/fonts/manrope-latin.woff2) format('woff2');font-weight:200 800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Manrope;src:url(assets/fonts/manrope-cyrillic.woff2) format('woff2');font-weight:200 800;unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Great Vibes";src:url(assets/fonts/great-vibes-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:"Great Vibes";src:url(assets/fonts/great-vibes-cyrillic.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491}
+:root{--red:#E8000F;--deep:#B5000E;--ink:#fff;--glass:rgba(12,10,14,.38);--line:rgba(255,255,255,.16);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#120708;color:var(--ink);font:16px/1.45 Manrope,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.screen{position:fixed;inset:0;display:none;z-index:20}
+.screen.on{display:flex}
+.script{font-family:"Great Vibes",cursive;font-weight:400;line-height:1}
+
+/* завантаження */
+#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 90% at 50% 40%,#e8000f 0%,#8f000b 55%,#3a0004 100%);transition:opacity .9s}
+#loading.hide{opacity:0;pointer-events:none}
+#loading .script{font-size:clamp(64px,12vw,120px);text-shadow:0 6px 30px rgba(0,0,0,.35)}
+#loading .bar{width:min(320px,70vw);height:3px;background:rgba(255,255,255,.2);border-radius:3px;overflow:hidden}
+#loading .bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+#loading p{margin:0;font-size:14px;opacity:.85}
+
+/* меню */
+#menu{align-items:center;background:linear-gradient(90deg,rgba(20,4,6,.72) 0%,rgba(20,4,6,.35) 38%,rgba(0,0,0,0) 62%)}
+#menu .wrap{padding:clamp(20px,5vw,84px);max-width:640px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:clamp(12px,2.4vh,22px)}
+.brand{display:flex;flex-direction:column;align-items:flex-start}
+.brand .script{font-size:clamp(60px,min(11vw,15vh),150px);margin:0 0 -.12em -.04em;padding-top:.08em;text-shadow:0 8px 40px rgba(0,0,0,.35)}
+.brand .title{font-weight:800;font-size:clamp(30px,min(5.2vw,7.5vh),64px);line-height:1;letter-spacing:.02em}
+.brand .title b{color:var(--red);text-shadow:0 0 30px rgba(232,0,15,.45)}
+.tag{margin:0;font-size:17px;max-width:44ch;opacity:.92}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{min-height:54px;padding:0 30px;border-radius:999px;font-weight:800;font-size:17px;background:rgba(255,255,255,.1);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s,background .2s}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.18)}
+.btn.primary{background:var(--red);border-color:transparent;box-shadow:0 10px 34px rgba(232,0,15,.45)}
+.btn.primary:hover{background:#ff1422}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .label{width:100%;font-size:13px;opacity:.7}
+.chip{min-height:38px;padding:0 15px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.chip.on{background:#fff;color:#1a0a0b}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;font-size:14px;opacity:.9}
+.meta b{font-size:18px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.opt{min-height:38px;padding:0 14px;border-radius:10px;font-size:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.opt.on{border-color:#fff}
+.help{font-size:13px;opacity:.7;max-width:60ch}
+.kbd{display:inline-block;padding:1px 7px;border:1px solid rgba(255,255,255,.35);border-radius:6px;font-size:12px;margin:0 2px}
+
+/* HUD */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
+#hud.on{display:block}
+body.photo #hud,body.photo #touch{display:none!important}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px}
+#hTop{position:absolute;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#timer{font-weight:800;font-size:clamp(40px,6vw,60px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#timer.low{color:#ff3b45;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+#gateInfo{font-size:14px;font-weight:600;opacity:.9}
+#hScore{position:absolute;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));padding:10px 16px;display:flex;align-items:center;gap:12px}
+#score{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+#hScore small{display:block;font-size:12px;opacity:.75}
+#combo{background:var(--red);border-radius:999px;padding:3px 11px;font-weight:800;font-size:16px;display:none}
+#combo.on{display:block;animation:pop .25s}
+@keyframes pop{from{transform:scale(1.5)}}
+#hStage{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));padding:10px 16px;text-align:right;font-size:14px}
+#hStage b{display:block;font-size:18px}
+#hFree{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));display:none;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:60vw;pointer-events:auto}
+#hFree .chip{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#hFree .chip.on{background:#fff;color:#1a0a0b}
+#hSpeed{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:14px}
+#gauge{position:relative;width:150px;height:150px}
+#gauge svg{position:absolute;inset:0}
+#gauge .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#speed{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#gauge small{font-size:12px;opacity:.8}
+#fizz{width:46px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#fizz .tube{position:relative;width:18px;height:118px;border-radius:10px;background:rgba(0,0,0,.4);border:1px solid var(--line);overflow:hidden}
+#fizz .fill{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(0deg,#7a0008,#e8000f 60%,#ff5a62);box-shadow:0 0 16px rgba(232,0,15,.7)}
+#fizz .fill::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 80%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px) 0 0/9px 14px,radial-gradient(circle at 70% 30%,rgba(255,255,255,.55) 0 1px,transparent 2px) 0 0/7px 11px;animation:bub 1.2s linear infinite}
+#fizz.boost .fill::after{animation-duration:.35s}
+@keyframes bub{to{background-position:0 -28px,0 -22px}}
+#fizz img{width:22px;height:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+#fizz span{font-size:11px;font-weight:800;letter-spacing:.06em}
+#marker{position:absolute;left:0;top:0;display:none;flex-direction:column;align-items:center;gap:2px;transform:translate(-50%,-50%);font-weight:800;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#marker .d{width:18px;height:18px;border:3px solid #fff;transform:rotate(45deg);border-radius:3px;box-shadow:0 0 12px rgba(255,255,255,.6)}
+#marker .a{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:18px solid #fff;display:none;filter:drop-shadow(0 0 6px rgba(0,0,0,.6))}
+#marker.edge .d{display:none}#marker.edge .a{display:block}
+#popups{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.pop{font-weight:800;font-size:22px;text-shadow:0 2px 12px rgba(0,0,0,.6);animation:popup 1.6s forwards;white-space:nowrap}
+.pop.red{color:#ff4b55}.pop.gold{color:#ffd166}.pop.green{color:#7dffb0}
+@keyframes popup{0%{opacity:0;transform:translateY(16px) scale(.8)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#banner{position:absolute;left:0;right:0;top:30%;text-align:center;opacity:0;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+#banner.show{animation:banner 3.6s forwards}
+#banner small{display:block;font-weight:700;font-size:15px;letter-spacing:.04em;opacity:.9}
+#banner .script{font-size:clamp(56px,9vw,104px)}
+@keyframes banner{0%{opacity:0;transform:scale(.92)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(90px,16vw,180px);text-shadow:0 8px 40px rgba(0,0,0,.5)}
+#count span{animation:cnt .9s forwards}
+@keyframes cnt{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.8)}}
+#hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;opacity:.75;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap}
+#pauseBtn{position:absolute;left:50%;top:max(96px,calc(env(safe-area-inset-top) + 96px));transform:translateX(-50%);pointer-events:auto;width:44px;height:44px;border-radius:50%;display:none}
+body.touch #pauseBtn{display:block}
+
+/* сенсорне керування */
+#touch{position:fixed;inset:0;z-index:11;pointer-events:none;display:none}
+body.touch #touch.on{display:block}
+#stick{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(0,0,0,.22);border:1px solid var(--line);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.tbtn{position:absolute;pointer-events:auto;touch-action:none;width:84px;height:84px;border-radius:50%;font-weight:800;font-size:14px;border:1px solid var(--line);background:rgba(0,0,0,.28)}
+.tbtn.on{background:#fff;color:#1a0a0b}
+#tBoost{right:max(190px,calc(env(safe-area-inset-right) + 190px));bottom:max(30px,env(safe-area-inset-bottom));background:var(--red);border:0}
+#tBrake{right:max(190px,calc(env(safe-area-inset-right) + 190px));bottom:max(130px,calc(env(safe-area-inset-bottom) + 130px));width:64px;height:64px}
+
+/* пауза / кінець */
+.modal{margin:auto;padding:30px clamp(22px,4vw,40px);max-width:520px;width:calc(100% - 32px);display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;background:rgba(14,8,10,.62);border:1px solid var(--line);border-radius:28px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.modal h2{margin:0;font-size:clamp(34px,5vw,46px);line-height:1.05}
+.modal h2 .script{font-size:1.4em;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%}
+.stat{padding:12px;border-radius:14px;background:rgba(255,255,255,.07);text-align:left}
+.stat small{display:block;font-size:12px;opacity:.7}
+.stat b{font-size:24px;font-variant-numeric:tabular-nums}
+.stat.big{grid-column:1/-1;text-align:center;background:rgba(232,0,15,.22)}
+.stat.big b{font-size:44px}
+#record{display:none;color:#ffd166;font-weight:800}
+#record.on{display:block;animation:pulse .6s infinite alternate}
+@media (max-width:700px){
+  #menu{align-items:flex-end;background:linear-gradient(0deg,rgba(20,4,6,.85) 0%,rgba(20,4,6,.45) 55%,rgba(0,0,0,0) 80%)}
+  #menu .wrap{gap:14px;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+  .help{display:none}
+  #gauge{width:118px;height:118px}#speed{font-size:34px}
+  #hSpeed{bottom:max(14px,env(safe-area-inset-bottom))}
+  #hScore{padding:8px 12px}#score{font-size:22px}
+  #hStage{display:none}
+  #fizz .tube{height:92px}
+}
+@media (max-height:760px){.help{display:none}.tag{font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="loading">
+  <div class="script">Misha's</div>
+  <div class="bar"><i id="loadBar"></i></div>
+  <p id="loadText">Наливаємо океан…</p>
+</div>
+
+<div id="menu" class="screen">
+  <div class="wrap">
+    <div class="brand"><span class="script">Misha's</span><span class="title">OCEAN <b>RUSH</b></span></div>
+    <p class="tag">Катер на 900 кінських сил, живий океан і перегони крізь буї-ворота. Встигни до кінця часу — день змінюється на ніч, а ніч на шторм.</p>
+    <div class="btns">
+      <button class="btn primary" id="btnRace">Почати гонку</button>
+      <button class="btn" id="btnFree">Вільне плавання</button>
+    </div>
+    <div class="chips" id="todChips"><span class="label">Погода для вільного плавання</span></div>
+    <div class="meta"><span>Рекорд: <b id="best">0</b></span><span id="bestGates"></span></div>
+    <div class="opts">
+      <button class="opt" id="optQuality">Графіка: висока</button>
+      <button class="opt" id="optSound">Звук: увімк.</button>
+      <button class="opt" id="optMusic">Музика: увімк.</button>
+      <button class="opt" id="optFull">На весь екран</button>
+    </div>
+    <p class="help"><span class="kbd">W A S D</span> або стрілки — керування · <span class="kbd">Shift</span>/<span class="kbd">Пробіл</span> — FIZZ-прискорення · <span class="kbd">C</span> — камера · <span class="kbd">H</span> — фоторежим · <span class="kbd">P</span> — пауза. Підтримується геймпад.</p>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="hTop"><div id="timer">0.0</div><div id="gateInfo"></div></div>
+  <div id="hScore" class="panel"><div><small>Рахунок</small><div id="score">0</div></div><div id="combo">×1</div></div>
+  <div id="hStage" class="panel"><small id="stageNum">Етап 1</small><b id="stageName">Золота година</b></div>
+  <div id="hFree"></div>
+  <div id="hSpeed">
+    <div id="fizz"><img src="assets/can-original-t.webp" alt=""><div class="tube"><div class="fill" id="fizzFill"></div></div><span>FIZZ</span></div>
+    <div id="gauge">
+      <svg viewBox="0 0 150 150"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E8000F"/></linearGradient></defs>
+        <circle cx="75" cy="75" r="64" fill="rgba(12,10,14,.38)" stroke="rgba(255,255,255,.14)" stroke-width="1"/>
+        <path d="M 29.7 120.3 A 64 64 0 1 1 120.3 120.3" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="7" stroke-linecap="round"/>
+        <path id="arc" d="M 29.7 120.3 A 64 64 0 1 1 120.3 120.3" fill="none" stroke="url(#gg)" stroke-width="7" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302"/>
+      </svg>
+      <div class="num"><div id="speed">0</div><small>км/год</small></div>
+    </div>
+  </div>
+  <div id="marker"><div class="d"></div><div class="a"></div><span id="markerTxt"></span></div>
+  <div id="popups"></div>
+  <div id="banner"></div>
+  <div id="count"></div>
+  <div id="hint"></div>
+  <button id="pauseBtn" class="panel" aria-label="Пауза">❚❚</button>
+</div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tbtn" id="tBoost">FIZZ</button>
+  <button class="tbtn" id="tBrake">Назад</button>
+</div>
+
+<div id="pause" class="screen">
+  <div class="modal">
+    <h2>Пауза</h2>
+    <div class="btns" style="justify-content:center">
+      <button class="btn primary" id="btnResume">Продовжити</button>
+      <button class="btn" id="btnRestart">Заново</button>
+      <button class="btn" id="btnMenu">Меню</button>
+    </div>
+  </div>
+</div>
+
+<div id="over" class="screen">
+  <div class="modal">
+    <h2 id="overTitle">Час вийшов</h2>
+    <div id="record">Новий рекорд!</div>
+    <div class="stats">
+      <div class="stat big"><small>Рахунок</small><b id="oScore">0</b></div>
+      <div class="stat"><small>Ворота</small><b id="oGates">0</b></div>
+      <div class="stat"><small>Банки колі</small><b id="oCans">0</b></div>
+      <div class="stat"><small>Найдовший політ</small><b id="oAir">0 с</b></div>
+      <div class="stat"><small>Макс. швидкість</small><b id="oSpeed">0</b></div>
+    </div>
+    <div class="btns" style="justify-content:center">
+      <button class="btn primary" id="btnAgain">Ще раз</button>
+      <button class="btn" id="btnMenu2">Меню</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
